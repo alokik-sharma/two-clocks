@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Generated inputs (regenerate with benchmark/prepare_inputs.py)
+public-inputs.json
+
+# Large or private files
+*.safetensors
+*.bin
+.env
+
+# Colab / editor leftovers
+.config/
+sample_data/
+.vscode/
+.DS_Store
