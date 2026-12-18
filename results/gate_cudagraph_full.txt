@@ -1,0 +1,32 @@
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<03:56,  1.43it/s]Loading weights:  19%|█▉        | 65/338 [00:00<00:02, 106.81it/s]Loading weights:  29%|██▉       | 98/338 [00:01<00:01, 121.62it/s]Loading weights:  36%|███▋      | 123/338 [00:01<00:01, 115.86it/s]Loading weights:  42%|████▏     | 143/338 [00:01<00:01, 105.86it/s]Loading weights:  47%|████▋     | 159/338 [00:01<00:01, 99.43it/s] Loading weights:  51%|█████     | 172/338 [00:01<00:01, 93.20it/s]Loading weights:  54%|█████▍    | 184/338 [00:01<00:01, 94.55it/s]Loading weights:  58%|█████▊    | 195/338 [00:02<00:01, 95.78it/s]Loading weights:  61%|██████    | 207/338 [00:02<00:01, 97.98it/s]Loading weights:  65%|██████▍   | 219/338 [00:02<00:01, 101.67it/s]Loading weights:  68%|██████▊   | 231/338 [00:02<00:01, 94.96it/s] Loading weights:  72%|███████▏  | 244/338 [00:02<00:01, 90.58it/s]Loading weights:  76%|███████▌  | 257/338 [00:02<00:00, 87.39it/s]Loading weights:  80%|███████▉  | 269/338 [00:02<00:00, 92.94it/s]Loading weights:  83%|████████▎ | 281/338 [00:03<00:00, 88.30it/s]Loading weights:  87%|████████▋ | 293/338 [00:03<00:00, 94.15it/s]Loading weights:  90%|█████████ | 305/338 [00:03<00:00, 90.65it/s]Loading weights:  94%|█████████▍| 317/338 [00:03<00:00, 95.75it/s]Loading weights:  97%|█████████▋| 329/338 [00:03<00:00, 95.53it/s]Loading weights: 100%|██████████| 338/338 [00:03<00:00, 95.49it/s]
+device=cuda graphs=on prompts=20 steps=64 attn_impl=sdpa
+built decoder (capture incl.) in 0.4s
+A prompt 1/20 (len 128): logits bad 0, kv bad 0
+A prompt 2/20 (len 512): logits bad 0, kv bad 0
+A prompt 3/20 (len 512): logits bad 0, kv bad 0
+A prompt 4/20 (len 256): logits bad 0, kv bad 0
+A prompt 5/20 (len 128): logits bad 0, kv bad 0
+A prompt 6/20 (len 512): logits bad 0, kv bad 0
+A prompt 7/20 (len 256): logits bad 0, kv bad 0
+A prompt 8/20 (len 512): logits bad 0, kv bad 0
+A prompt 9/20 (len 256): logits bad 0, kv bad 0
+A prompt 10/20 (len 128): logits bad 0, kv bad 0
+A prompt 11/20 (len 128): logits bad 0, kv bad 0
+A prompt 12/20 (len 128): logits bad 0, kv bad 0
+A prompt 13/20 (len 768): logits bad 0, kv bad 0
+A prompt 14/20 (len 768): logits bad 0, kv bad 0
+A prompt 15/20 (len 768): logits bad 0, kv bad 0
+A prompt 16/20 (len 768): logits bad 0, kv bad 0
+A prompt 17/20 (len 768): logits bad 0, kv bad 0
+A prompt 18/20 (len 768): logits bad 0, kv bad 0
+A prompt 19/20 (len 768): logits bad 0, kv bad 0
+A prompt 20/20 (len 768): logits bad 0, kv bad 0
+B interleaved: 256 steps over 4 requests, logits bad 0
+
+=== D. timing, ms per decode step (median of 60) ===
+eager : wall 34.10  (CPU enqueue 31.90)
+graph : wall 20.31  (CPU enqueue 11.19)
+saving: 13.79 ms per step (40%), speedup x1.68
+
+checked: A 1280 steps (logits bad 0, token flips 0, kv layers bad 0), B 256 steps (bad 0), C 70 rotary rows (bad 0)
+GATE 3: PASS (mismatches=0, saving=13.8 ms)

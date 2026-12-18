@@ -12,6 +12,8 @@ slot and all slots are busy, decode the stream with the fewest tokens left), wp 
 may wait), pforder ('fifo'|'short' = fewest chunks left first), upick ('overdue'|'short' among overdue streams).
 """
 from __future__ import annotations
+import sys as _sys, pathlib as _pl  # repo root on sys.path: run scripts from the repo root
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[1]))
 import math, random, itertools, statistics, sys, json, time
 from collections import deque
 

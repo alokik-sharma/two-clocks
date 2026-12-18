@@ -1,0 +1,128 @@
+[
+ {
+  "steps": 32,
+  "window_ms_per_step": 25.6747392578125,
+  "busy_ms_per_step": 17.783572570800782,
+  "gpu_ops_per_step": 1585.0,
+  "kernel_sum_ms_per_step": 17.783580875,
+  "gap_ms_per_step": {
+   "<10us": 0.852900146484375,
+   "10-100us": 5.416458251953125,
+   "0.1-1ms": 1.2263822326660156,
+   ">=1ms": 0.3954260559082031
+  },
+  "gap_count_per_step": {
+   "<10us": 1437.125,
+   "10-100us": 138.78125,
+   "0.1-1ms": 8.875,
+   ">=1ms": 0.1875
+  },
+  "bucket_ms_per_step": {
+   "gemm/gemv": 13.941052968749881,
+   "elementwise/other": 2.4029022187500546,
+   "cat/copy kernels": 1.3087306562500036,
+   "attention": 0.07108743750000004,
+   "copy/memcpy": 0.05980759374999999
+  },
+  "top_kernels_ms_per_step": [
+   [
+    "void gemv2T_kernel_val<int, int, __half, __half, __half, float, 128, 1",
+    7.3177409687499955
+   ],
+   [
+    "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int,",
+    3.531069750000003
+   ],
+   [
+    "std::enable_if<true, void>::type internal::gemvx::kernel<int, int, __h",
+    2.2449689062499996
+   ],
+   [
+    "void gemv2T_kernel_val<int, int, __half, __half, __half, float, 128, 1",
+    0.6656693125000005
+   ],
+   [
+    "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_k",
+    0.5048999062500006
+   ],
+   [
+    "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_imp",
+    0.3922370000000014
+   ],
+   [
+    "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at:",
+    0.3370734062499998
+   ],
+   [
+    "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunc",
+    0.24216421874999905
+   ]
+  ],
+  "length": 64,
+  "wall_ms_per_step_median": 19.762922000154504,
+  "idle_ms_per_step": 1.9793494293537215
+ },
+ {
+  "steps": 32,
+  "window_ms_per_step": 25.955744995117186,
+  "busy_ms_per_step": 21.492639556884765,
+  "gpu_ops_per_step": 1584.96875,
+  "kernel_sum_ms_per_step": 21.492640437499997,
+  "gap_ms_per_step": {
+   "<10us": 1.039820343017578,
+   "10-100us": 2.4052527465820313,
+   "0.1-1ms": 1.0180323486328124,
+   ">=1ms": 0.0
+  },
+  "gap_count_per_step": {
+   "<10us": 1510.75,
+   "10-100us": 67.21875,
+   "0.1-1ms": 6.96875,
+   ">=1ms": 0.0
+  },
+  "bucket_ms_per_step": {
+   "gemm/gemv": 15.028927406250016,
+   "elementwise/other": 3.6116317499998716,
+   "cat/copy kernels": 2.618036125000027,
+   "attention": 0.16861437500000023,
+   "copy/memcpy": 0.06543078124999974
+  },
+  "top_kernels_ms_per_step": [
+   [
+    "void gemv2T_kernel_val<int, int, __half, __half, __half, float, 128, 1",
+    7.375938687500005
+   ],
+   [
+    "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int,",
+    3.5868941250000073
+   ],
+   [
+    "std::enable_if<true, void>::type internal::gemvx::kernel<int, int, __h",
+    2.25183434375
+   ],
+   [
+    "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_imp",
+    1.1766228124999998
+   ],
+   [
+    "void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFu",
+    1.1021459687500008
+   ],
+   [
+    "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_k",
+    0.7050119999999991
+   ],
+   [
+    "void gemv2T_kernel_val<int, int, __half, __half, __half, float, 128, 1",
+    0.6829851874999999
+   ],
+   [
+    "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int,",
+    0.5770619062499991
+   ]
+  ],
+  "length": 700,
+  "wall_ms_per_step_median": 22.94884150001053,
+  "idle_ms_per_step": 1.456201943125766
+ }
+]

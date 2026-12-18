@@ -3,12 +3,14 @@ single-request oracle, and the new rules must actually fire. Tiny random Qwen2, 
 
     python test_variants_cpu.py
 """
+import sys as _sys, pathlib as _pl  # repo root on sys.path: run scripts from the repo root
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[1]))
 import sys
 import test_stall_budget_cpu as T
 from submission import make_engine, make_baseline_engine
 
 VARIANTS = ["optimized", "ablation", "stall:6.5:dyn1:slot", "stall:4.5:dyn1:slot", "stall:6.5", "prefix_only", "sched_ablation",
-            "no_graph", "stall:6.5:dyn1:slot:graph"]  # graph flags are no-ops on CPU: parsing + fallback path
+            "no_graph", "stall:6.5:dyn1:slot:graph", "chunkgraph", "chunkgraph_ablation", "stall:4.5:dyn1:slot:chunk"]  # graph flags are no-ops on CPU: parsing + fallback path
 
 
 def shared_prefix(reqs):
@@ -55,6 +57,11 @@ def main():
     eng, *_ = run("ablation", T.burst_requests(), False, model)
     assert eng.prefix_store is None and eng.slot_pressure
     assert eng.stats["slot_decodes"] > 0, "slot rule never fired on the Burst trace"
+    # the graphed-chunk path (manual layer loop, no graphs on CPU) must have run, and the default stays off
+    eng, *_ = run("chunkgraph", T.burst_requests(), False, model)
+    assert eng.graph_chunk is not None and eng.stats["graph_prefills"] > 0, "chunk path never ran"
+    eng, *_ = run("optimized", T.burst_requests(), False, model)
+    assert eng.graph_chunk is None and eng.stats["graph_prefills"] == 0, "graphed chunks must be off by default"
     print("\nALL EXACT" if not bad else f"\n{bad} MISMATCHES")
     sys.exit(1 if bad else 0)
 

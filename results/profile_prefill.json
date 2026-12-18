@@ -1,0 +1,76 @@
+{
+ "cpu_enqueue_ms": [
+  40.15464799977053,
+  30.069855999954598,
+  30.090983000263805,
+  30.03268099973866,
+  30.775373999858857
+ ],
+ "total_ms": [
+  40.284613000039826,
+  30.405540999709046,
+  30.482196000320982,
+  32.39115099995615,
+  32.698715000151424
+ ],
+ "profile": {
+  "steps": 5,
+  "window_ms_per_step": 55.807469921875,
+  "busy_ms_per_step": 24.2352068359375,
+  "gpu_ops_per_step": 1521.8,
+  "kernel_sum_ms_per_step": 24.235209599999997,
+  "gap_ms_per_step": {
+   "<10us": 0.5695740234375,
+   "10-100us": 27.7767162109375,
+   "0.1-1ms": 2.7849267578125003,
+   ">=1ms": 0.44104609375
+  },
+  "gap_count_per_step": {
+   "<10us": 565.4,
+   "10-100us": 936.2,
+   "0.1-1ms": 19.8,
+   ">=1ms": 0.2
+  },
+  "bucket_ms_per_step": {
+   "gemm/gemv": 18.77925820000007,
+   "elementwise/other": 3.7404303999999895,
+   "cat/copy kernels": 1.6493335999999992,
+   "copy/memcpy": 0.038776599999999814,
+   "attention": 0.027410799999999992
+  },
+  "top_kernels_ms_per_step": [
+   [
+    "turing_fp16_s1688gemm_fp16_256x128_ldg8_f2f_tn",
+    9.1377828
+   ],
+   [
+    "turing_fp16_s1688gemm_fp16_128x128_ldg8_f2f_tn",
+    6.269355800000002
+   ],
+   [
+    "turing_fp16_s1688gemm_fp16_128x128_ldg8_relu_f2f_tn",
+    1.2135212000000002
+   ],
+   [
+    "fmha_cutlassF_f16_aligned_32x128_rf_sm75(PyTorchMemEffAttention::Atten",
+    1.0047662
+   ],
+   [
+    "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_imp",
+    0.8121842000000008
+   ],
+   [
+    "void at::native::vectorized_elementwise_kernel<4, at::native::BinaryFu",
+    0.7135054000000001
+   ],
+   [
+    "turing_fp16_s1688gemm_fp16_128x128_ldg8_f2f_stages_32x1_tn",
+    0.6739082000000003
+   ],
+   [
+    "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native",
+    0.6256831999999998
+   ]
+  ]
+ }
+}

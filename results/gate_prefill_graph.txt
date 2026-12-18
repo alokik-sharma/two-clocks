@@ -1,0 +1,52 @@
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<03:51,  1.45it/s]Loading weights:  19%|█▉        | 65/338 [00:00<00:02, 109.80it/s]Loading weights:  30%|██▉       | 100/338 [00:01<00:01, 125.26it/s]Loading weights:  37%|███▋      | 126/338 [00:01<00:01, 134.97it/s]Loading weights:  44%|████▍     | 149/338 [00:01<00:01, 137.16it/s]Loading weights:  51%|█████     | 171/338 [00:01<00:01, 151.91it/s]Loading weights:  57%|█████▋    | 191/338 [00:01<00:00, 155.97it/s]Loading weights:  62%|██████▏   | 210/338 [00:01<00:00, 144.09it/s]Loading weights:  68%|██████▊   | 231/338 [00:01<00:00, 154.56it/s]Loading weights:  74%|███████▎  | 249/338 [00:01<00:00, 152.99it/s]Loading weights:  79%|███████▉  | 267/338 [00:02<00:00, 150.95it/s]Loading weights:  84%|████████▎ | 283/338 [00:02<00:00, 142.99it/s]Loading weights:  90%|████████▉ | 303/338 [00:02<00:00, 155.07it/s]Loading weights:  95%|█████████▍| 320/338 [00:02<00:00, 157.09it/s]Loading weights: 100%|██████████| 338/338 [00:02<00:00, 135.22it/s]
+device=cuda graphs=on prompts=40 attn_impl=sdpa
+built chunk + decode graphs in 0.6s, extra GPU memory 323 MiB (chunk+decode graphs together)
+A prompt 1/40 len  128: chunks 1, bad so far kv 0 logits 0 dec 0
+A prompt 2/40 len  512: chunks 4, bad so far kv 0 logits 0 dec 0
+A prompt 3/40 len  512: chunks 4, bad so far kv 0 logits 0 dec 0
+A prompt 4/40 len  256: chunks 2, bad so far kv 0 logits 0 dec 0
+A prompt 5/40 len  128: chunks 1, bad so far kv 0 logits 0 dec 0
+A prompt 6/40 len  512: chunks 4, bad so far kv 0 logits 0 dec 0
+A prompt 7/40 len  256: chunks 2, bad so far kv 0 logits 0 dec 0
+A prompt 8/40 len  512: chunks 4, bad so far kv 0 logits 0 dec 0
+A prompt 9/40 len  256: chunks 2, bad so far kv 0 logits 0 dec 0
+A prompt 10/40 len  128: chunks 1, bad so far kv 0 logits 0 dec 0
+A prompt 11/40 len  128: chunks 1, bad so far kv 0 logits 0 dec 0
+A prompt 12/40 len  128: chunks 1, bad so far kv 0 logits 0 dec 0
+A prompt 13/40 len  768: chunks 6, bad so far kv 0 logits 0 dec 0
+A prompt 14/40 len  768: chunks 6, bad so far kv 0 logits 0 dec 0
+A prompt 15/40 len  768: chunks 6, bad so far kv 0 logits 0 dec 0
+A prompt 16/40 len  768: chunks 6, bad so far kv 0 logits 0 dec 0
+A prompt 17/40 len  768: chunks 6, bad so far kv 0 logits 0 dec 0
+A prompt 18/40 len  768: chunks 6, bad so far kv 0 logits 0 dec 0
+A prompt 19/40 len  768: chunks 6, bad so far kv 0 logits 0 dec 0
+A prompt 20/40 len  768: chunks 6, bad so far kv 0 logits 0 dec 0
+A prompt 21/40 len  128: chunks 1, bad so far kv 0 logits 0 dec 0
+A prompt 22/40 len  129: chunks 2, bad so far kv 0 logits 0 dec 0
+A prompt 23/40 len  256: chunks 2, bad so far kv 0 logits 0 dec 0
+A prompt 24/40 len  257: chunks 3, bad so far kv 0 logits 0 dec 0
+A prompt 25/40 len  300: chunks 3, bad so far kv 0 logits 0 dec 0
+A prompt 26/40 len  384: chunks 3, bad so far kv 0 logits 0 dec 0
+A prompt 27/40 len  500: chunks 4, bad so far kv 0 logits 0 dec 0
+A prompt 28/40 len  640: chunks 5, bad so far kv 0 logits 0 dec 0
+A prompt 29/40 len  700: chunks 6, bad so far kv 0 logits 0 dec 0
+A prompt 30/40 len  768: chunks 6, bad so far kv 0 logits 0 dec 0
+A prompt 31/40 len  767: chunks 6, bad so far kv 0 logits 0 dec 0
+A prompt 32/40 len  512: chunks 4, bad so far kv 0 logits 0 dec 0
+A prompt 33/40 len  461: chunks 4, bad so far kv 0 logits 0 dec 0
+A prompt 34/40 len  284: chunks 3, bad so far kv 0 logits 0 dec 0
+A prompt 35/40 len  534: chunks 5, bad so far kv 0 logits 0 dec 0
+A prompt 36/40 len  179: chunks 2, bad so far kv 0 logits 0 dec 0
+A prompt 37/40 len  204: chunks 2, bad so far kv 0 logits 0 dec 0
+A prompt 38/40 len  678: chunks 6, bad so far kv 0 logits 0 dec 0
+A prompt 39/40 len  226: chunks 2, bad so far kv 0 logits 0 dec 0
+A prompt 40/40 len  504: chunks 4, bad so far kv 0 logits 0 dec 0
+B interleaved: 14 chunks + 24 decode steps, bad kv/logits 0, bad decode 0
+
+=== D. timing, ms per full non-final chunk (median of 25) ===
+eager : wall 31.72  (CPU enqueue 31.10)
+graph : wall 30.10  (CPU enqueue 8.80)
+saving: 1.63 ms per chunk (5%), speedup x1.05
+
+checked: A 148 chunks (94 through graphs; kv bad 0, logits bad 0), 320 decode steps after (bad 0); B 14+24 steps (bad 0); C 63 rotary slices (bad 0)
+GATE 5: FAIL (mismatches=0, saving=1.6 ms)

@@ -18,15 +18,26 @@ Variants
              skip and graphed decode kept), so optimized vs ablation isolates prefix reuse.
   no_graph   (sweep/report) ``optimized`` with the eager decode forward, so optimized vs
              no_graph isolates the CUDA-graphed decode.
+  chunkgraph, chunkgraph_ablation   (report only) ``optimized`` / ``ablation`` plus CUDA-graphed full
+             128-token prefill chunks (``GraphedChunk``). Bit-exact (gate_prefill_graph.py) but it did not
+             improve the stress-test score in a same-session A/B, so the default engine leaves it off.
   stall:<n>[:flags]  sweep-only spelling of ``optimized`` with a budget of n forwards; flags are
-             ``noprefix``, ``dyn<d>`` (budget floor of #decoders + d), ``slot`` (slot-pressure rule) and
-             ``graph`` (CUDA-graphed decode, off unless given), e.g. ``stall:6.5``,
-             ``stall:6.5:noprefix``, ``stall:4.5:dyn1:slot:graph``, ``stall:inf``.
+             ``noprefix``, ``dyn<d>`` (budget floor of #decoders + d), ``slot`` (slot-pressure rule),
+             ``graph`` (CUDA-graphed decode) and ``chunk`` (CUDA-graphed prefill chunks), the last two
+             off unless given, e.g. ``stall:6.5``, ``stall:6.5:noprefix``, ``stall:4.5:dyn1:slot:graph``,
+             ``stall:inf``.
   stallms:<ms>  sweep-only: the old wall-clock policy (no prefix reuse), a budget in
              milliseconds converted at a fixed 45 ms per forward.
   sched_ablation  sweep-only: the previous ablation (reference order + LM-head skip,
              no prefix reuse).
   prefix_only  sweep-only: reference order + LM-head skip + prefix reuse.
+
+CUDA-graphed decode (``GraphedDecoder``)
+  An eager 1-token decode step is ~1,500 tiny kernel launches and is CPU/launch bound (~19 ms of GPU
+  work in ~34-43 ms of wall time, depending on the host). Per layer the fixed-shape parts (norm, q/k/v
+  projections, rotary; norm, MLP) are captured as CUDA graphs and only the shape-changing parts (cache
+  update, attention, o_proj) stay eager. The ops, shapes and dtypes are the ones transformers runs, and
+  gate_cudagraph_full.py compares full logits and the whole KV cache bit for bit.
 
 Prefix reuse (vLLM-style automatic prefix caching, at 128-token chunk granularity)
   Every request is prefilled in 128-token chunks. A finished prefill leaves the KV
@@ -42,18 +53,9 @@ Prefix reuse (vLLM-style automatic prefix caching, at 128-token chunk granularit
   survives between replays. Hashes are only an index: a hit is confirmed by
   comparing the actual token IDs.
 
-CUDA-graphed decode (``GraphedDecoder``)
-  A 1-token decode step is ~1,500 tiny kernel launches and is CPU/launch bound (~19 ms of GPU
-  work in ~43 ms). Per layer the fixed-shape parts (norm, q/k/v projections, rotary; norm, MLP)
-  are captured as CUDA graphs and only the shape-changing parts (cache update, attention,
-  o_proj) stay eager. The ops, shapes and dtypes are the ones transformers runs, and
-  gate_cudagraph_full.py compares full logits and the whole KV cache bit for bit.
-
 Stall-budget scheduler (one forward per step() call)
-  Measured (eager): a forward costs ~45 ms whatever its shape (1-token decode and a
-  128-token chunk alike), so each step is a binary choice: decode or prefill. With the
-  graphed decode a decode is ~19 ms and a chunk still ~45 ms; the budget is still counted
-  in forwards and was re-tuned with graphs on (4.5:dyn1:slot:graph).
+  Measured: a forward costs ~45 ms whatever its shape (1-token decode and a
+  128-token chunk alike), so each step is a binary choice: decode or prefill.
   Stream age is counted in FORWARDS executed since its last token, not in
   milliseconds, so the policy does not depend on host speed or timing noise.
     1. If the most overdue decoding stream would exceed the stall budget were
@@ -98,6 +100,9 @@ PREFILL_CHUNK = 128
 PREFIX_MAX_TOKENS = 24 * 768
 # Rotary table length of the CUDA-graph decoder; longer caches silently use the eager forward.
 GRAPH_MAX_POS = 2048
+# CUDA-graphed full 128-token prefill chunks (see GraphedChunk). Exact (gate_prefill_graph.py: 0 mismatches), but the saving per
+# chunk varied from 1.6 to 6.4 ms between Colab sessions, and a same-session A/B on random traces showed no net gain (Burst slightly up, Pressure down), so it stays OFF.
+DEFAULT_GRAPH_PREFILL = False
 
 class Request(TypedDict):
     request_id: str
@@ -131,7 +136,7 @@ def _cache_kv(cache: Any) -> list[tuple[torch.Tensor, torch.Tensor]]:
 class _Seg:
     """A zero-argument function over static buffers, captured once as a CUDA graph (or just called, if graphs are off)."""
 
-    def __init__(self, fn, use_graph: bool) -> None:
+    def __init__(self, fn, use_graph: bool, pool: Any = None) -> None:
         self.fn, self.use_graph = fn, use_graph
         if not use_graph:
             return
@@ -142,7 +147,7 @@ class _Seg:
                 fn()
         torch.cuda.current_stream().wait_stream(side)
         self.graph = torch.cuda.CUDAGraph()
-        with torch.cuda.graph(self.graph):
+        with torch.cuda.graph(self.graph, pool=pool):
             self.out = fn()
 
     def __call__(self):
@@ -225,6 +230,97 @@ class GraphedDecoder:
             torch.add(self.H, attn.o_proj(out), out=self.H)
             self.mlp[i]()
         return self.tail()[0, -1, :]
+
+
+class GraphedChunk:
+    """CUDA-graphed FULL prefill chunk (``rows`` tokens appended to a non-empty cache), same recipe as GraphedDecoder.
+
+    Per layer a QKV+rotary graph and an in-place MLP graph over static [1, rows, H] buffers; cache.update, the
+    sdpa attention (with the same boolean causal mask the model builds for a chunk that follows a cache), o_proj
+    and the residual add stay eager. ``with_tail`` also graphs final-norm + lm_head over all ``rows`` rows, which is
+    exactly what the model's own forward computes for a final chunk. The first chunk of a prompt (empty cache) and
+    partial chunks are not handled here: the engine runs them through the model itself.
+    All segments share one memory pool (they replay strictly in capture order).
+    """
+
+    def __init__(self, model, use_graph: bool, rows: int = 128, max_pos: int = 2048, with_tail: bool = True) -> None:
+        from transformers.models.qwen2.modeling_qwen2 import apply_rotary_pos_emb
+        from transformers.integrations.sdpa_attention import sdpa_attention_forward
+
+        self.model, self.base = model, model.model
+        self.use_graph, self.rows, self.with_tail = use_graph, int(rows), bool(with_tail)
+        self._sdpa = sdpa_attention_forward
+        p = next(model.parameters())
+        dev, dt = p.device, p.dtype
+        self.device = dev
+        cfg = model.config
+        n_layers = len(self.base.layers)
+        rows = self.rows
+
+        with torch.inference_mode():
+            self.H = torch.zeros(1, rows, cfg.hidden_size, dtype=dt, device=dev)
+            cos, sin = self.base.rotary_emb(self.H, torch.arange(max_pos, device=dev)[None])
+            self.cos_tab, self.sin_tab = cos, sin  # [1, max_pos, head_dim]
+            self.max_pos = max_pos
+            self.cos = torch.zeros(1, rows, cos.shape[-1], dtype=cos.dtype, device=dev)
+            self.sin = torch.zeros_like(self.cos)
+            self._ar = torch.arange(max_pos + rows, device=dev)
+            pool = torch.cuda.graph_pool_handle() if use_graph else None
+
+            H, cs, sn = self.H, self.cos, self.sin
+            self.qkv, self.mlp = [], []
+            for i in range(n_layers):
+                layer = self.base.layers[i]
+                attn = layer.self_attn
+
+                def qkv(layer=layer, attn=attn):
+                    x = layer.input_layernorm(H)
+                    shape = (1, rows, -1, attn.head_dim)
+                    q = attn.q_proj(x).view(shape).transpose(1, 2)
+                    k = attn.k_proj(x).view(shape).transpose(1, 2)
+                    v = attn.v_proj(x).view(shape).transpose(1, 2)
+                    q, k = apply_rotary_pos_emb(q, k, cs, sn)
+                    return q, k, v
+
+                def mlp(layer=layer):
+                    out = H + layer.mlp(layer.post_attention_layernorm(H))
+                    H.copy_(out)
+
+                self.qkv.append(_Seg(qkv, use_graph, pool))
+                self.mlp.append(_Seg(mlp, use_graph, pool))
+
+            self.tail = None
+            if self.with_tail:
+                def tail():
+                    return self.model.lm_head(self.base.norm(H))
+
+                self.tail = _Seg(tail, use_graph, pool)
+
+    @torch.inference_mode()
+    def __call__(self, cache, chunk_ids: torch.Tensor, final: bool):
+        """Append one full chunk to a NON-EMPTY ``cache`` (extended in place). Returns the logits [1, rows, vocab] for a
+        final chunk (a static buffer: read it before the next call) and None otherwise."""
+        rows = self.rows
+        p = cache.get_seq_length()
+        if p <= 0 or p + rows > self.max_pos or tuple(chunk_ids.shape) != (1, rows):
+            raise ValueError(f"unsupported chunk: cache length {p}, ids {tuple(chunk_ids.shape)}")
+        if final and self.tail is None:
+            raise ValueError("final chunk requested but the tail graph is off")
+        kv = p + rows
+        self.H.copy_(self.base.embed_tokens(chunk_ids))
+        self.cos.copy_(self.cos_tab[:, p:p + rows])
+        self.sin.copy_(self.sin_tab[:, p:p + rows])
+        mask = (self._ar[:kv][None, :] <= (self._ar[:rows] + p)[:, None]).view(1, 1, rows, kv)
+        for i, layer in enumerate(self.base.layers):
+            attn = layer.self_attn
+            q, k, v = self.qkv[i]()
+            k, v = cache.update(k, v, i)  # non-empty cache: concatenates, so it never aliases the static k/v
+            out, _ = self._sdpa(attn, q, k, v, mask, dropout=0.0, scaling=attn.scaling,
+                                sliding_window=getattr(attn, "sliding_window", None))
+            out = out.reshape(1, rows, -1).contiguous()
+            torch.add(self.H, attn.o_proj(out), out=self.H)
+            self.mlp[i]()
+        return self.tail() if final else None
 
 
 class KVSnapshot:
@@ -400,6 +496,7 @@ def _new_stats() -> dict[str, float]:
         "prefix_registered": 0,  # prompts whose KV was added to the store
         "prefix_register_ms": 0.0,  # engine time spent copying KV into the store
         "graph_decodes": 0,  # decode forwards run through the CUDA-graphed path
+        "graph_prefills": 0,  # prefill chunks run through the CUDA-graphed path
     }
 
 
@@ -416,6 +513,7 @@ class InferenceEngine:
         prefix_reuse: bool = False,
         prefix_max_tokens: int = PREFIX_MAX_TOKENS,
         graph_decode: bool = False,
+        graph_prefill: bool = False,
     ) -> None:
         if chunk_size <= 0:
             raise ValueError("chunk_size must be positive")
@@ -454,6 +552,18 @@ class InferenceEngine:
                 torch.cuda.synchronize()
             except Exception as exc:  # pragma: no cover - GPU only
                 self.graph_decoder, self.graph_error = None, repr(exc)
+        # CUDA-graphed full prefill chunks. Off the GPU (CPU tests) the same manual path runs without graphs, so the
+        # hand-written layer loop is exercised against the model's own forward.
+        self.graph_chunk: Optional[GraphedChunk] = None
+        self.graph_chunk_error: Optional[str] = None
+        if graph_prefill and callable(getattr(self.model, "model", None)):
+            try:
+                self.graph_chunk = GraphedChunk(self.model, self.device.type == "cuda", rows=self.chunk_size,
+                                                max_pos=GRAPH_MAX_POS)
+                if self.device.type == "cuda":
+                    torch.cuda.synchronize()
+            except Exception as exc:  # pragma: no cover - GPU only
+                self.graph_chunk, self.graph_chunk_error = None, repr(exc)
 
     # ---- shared plumbing -------------------------------------------------
 
@@ -597,20 +707,35 @@ class InferenceEngine:
         chunk_ids = torch.tensor([request.prompt_ids[start:end]], dtype=torch.long, device=self.device)
         is_final_chunk = end == len(request.prompt_ids)
 
-        if self.skip_lm_head_nonfinal and not is_final_chunk:
-            # Intermediate chunks only need KV state; skip the vocab projection.
-            output = self.base_model(input_ids=chunk_ids, past_key_values=request.cache, use_cache=True)
+        gc_ = self.graph_chunk
+        if (
+            gc_ is not None
+            and request.cache is not None
+            and end - start == gc_.rows
+            and request.cache.get_seq_length() == start
+            and start + gc_.rows <= gc_.max_pos
+            and (not is_final_chunk or gc_.tail is not None)
+            and (self.skip_lm_head_nonfinal or is_final_chunk)
+        ):
+            logits = gc_(request.cache, chunk_ids, is_final_chunk)  # extends request.cache in place
+            self.stats["graph_prefills"] += 1
+            final_logits = logits[0, -1, :] if is_final_chunk else None
         else:
-            # Final chunk: its last-position logits select the first output token.
-            output = self.model(input_ids=chunk_ids, past_key_values=request.cache, use_cache=True)
+            if self.skip_lm_head_nonfinal and not is_final_chunk:
+                # Intermediate chunks only need KV state; skip the vocab projection.
+                output = self.base_model(input_ids=chunk_ids, past_key_values=request.cache, use_cache=True)
+            else:
+                # Final chunk: its last-position logits select the first output token.
+                output = self.model(input_ids=chunk_ids, past_key_values=request.cache, use_cache=True)
+            request.cache = output.past_key_values
+            final_logits = output.logits[0, -1, :] if is_final_chunk else None
 
-        request.cache = output.past_key_values
         request.prefill_position = end
         self._fwd_count += 1
         self.stats["prefill_forwards"] += 1
 
         if is_final_chunk:
-            self._commit(request, self._greedy_token(output.logits[0, -1, :]), emit, commits_this_step)
+            self._commit(request, self._greedy_token(final_logits), emit, commits_this_step)
             if self.prefix_store is not None:  # after emit, so token 1 is never delayed by the copy
                 self._register_prefix(request)
 
@@ -667,6 +792,7 @@ class StallBudgetEngine(InferenceEngine):
         decoder_floor: Optional[float] = None,
         slot_pressure: bool = False,
         graph_decode: bool = False,
+        graph_prefill: bool = False,
     ) -> None:
         super().__init__(
             context,
@@ -675,6 +801,7 @@ class StallBudgetEngine(InferenceEngine):
             prefix_reuse=prefix_reuse,
             prefix_max_tokens=prefix_max_tokens,
             graph_decode=graph_decode,
+            graph_prefill=graph_prefill,
         )
         if stall_budget_forwards <= 0:
             raise ValueError("stall_budget_forwards must be positive")
@@ -764,11 +891,12 @@ def _parse_stall_spec(spec: str) -> dict:
     """'6.5' | '6.5:noprefix' | '4.5:dyn1:slot' -> StallBudgetEngine keyword arguments.
 
     flags: noprefix (no prefix reuse), dyn<d> (budget floor of #decoders + d), slot (slot-pressure rule),
-    graph (CUDA-graphed decode; off by default in this sweep spelling).
+    graph (CUDA-graphed decode; off by default in this sweep spelling), chunk (CUDA-graphed full prefill chunks).
     """
     budget, *flags = spec.split(":")
     kw: dict = {"stall_budget_forwards": _parse_budget(budget), "prefix_reuse": True,
-                "decoder_floor": None, "slot_pressure": False, "graph_decode": False}
+                "decoder_floor": None, "slot_pressure": False, "graph_decode": False,
+                "graph_prefill": False}
     for flag in flags:
         if flag == "noprefix":
             kw["prefix_reuse"] = False
@@ -776,6 +904,8 @@ def _parse_stall_spec(spec: str) -> dict:
             kw["slot_pressure"] = True
         elif flag == "graph":
             kw["graph_decode"] = True
+        elif flag == "chunk":
+            kw["graph_prefill"] = True
         elif flag.startswith("dyn") and flag[3:].replace(".", "", 1).isdigit():
             kw["decoder_floor"] = float(flag[3:])
         else:
@@ -793,6 +923,17 @@ def make_engine(context: Context, variant: str) -> Engine:
             slot_pressure=DEFAULT_SLOT_PRESSURE,
             prefix_reuse=(variant == "optimized"),
             graph_decode=True,
+            graph_prefill=DEFAULT_GRAPH_PREFILL,
+        )
+    if variant in ("chunkgraph", "chunkgraph_ablation"):  # optimized/ablation + graphed prefill chunks (gate first)
+        return StallBudgetEngine(
+            context,
+            stall_budget_forwards=DEFAULT_STALL_BUDGET_FORWARDS,
+            decoder_floor=DEFAULT_DECODER_FLOOR,
+            slot_pressure=DEFAULT_SLOT_PRESSURE,
+            prefix_reuse=(variant == "chunkgraph"),
+            graph_decode=True,
+            graph_prefill=True,
         )
     if variant == "no_graph":  # sweep/report-only: optimized without the CUDA-graphed decode
         return StallBudgetEngine(

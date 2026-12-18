@@ -16,6 +16,8 @@ Tests (all comparisons are torch.equal on the FULL logits vector, not just the a
 PASS = zero mismatches in A, B, C and a saving of at least --min-saving-ms per step. Any mismatch means: do not use it.
 """
 from __future__ import annotations
+import sys as _sys, pathlib as _pl  # repo root on sys.path: run scripts from the repo root
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[1]))
 
 import argparse
 import copy

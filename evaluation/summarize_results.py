@@ -6,6 +6,8 @@ Columns follow the report outline: exact-request fraction (lowest over trials), 
 Pressure p95 TTFT and p95 worst gap, peak allocated MiB. If the trials carry ``engine_stats`` (see README),
 the main scheduler / cache counters are printed too.
 """
+import sys as _sys, pathlib as _pl  # repo root on sys.path: run scripts from the repo root
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[1]))
 import json
 import statistics as st
 import sys
