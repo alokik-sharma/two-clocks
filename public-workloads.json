@@ -1,0 +1,41 @@
+{
+  "common": "Read these notes from the materials room and continue the inventory in the same format.\n",
+  "records": [
+    "A volunteer labels a blue crate with the inspection date and returns the clipboard to the desk.",
+    "The notebook describes why four measuring cups gave different readings for the same amount of sand.",
+    "The night shift records which lockers were opened and which keys are still waiting at reception.",
+    "A repair club lists three causes of a loose drawer and compares which tools each repair would require.",
+    "The newsletter summarizes a library's seed exchange and explains how to label the leftover envelopes.",
+    "An archive catalog describes a glass lantern with a square base and a small dent in its lid.",
+    "A practice log records a runner's route around a park, including the lane closed for resurfacing.",
+    "The exhibit notes describe how scraps of fabric were sorted by texture, weave and intended use."
+  ],
+  "burst": [
+    {"request_id": "b0", "arrival_ms": 0, "prompt_tokens": 128, "output_tokens": 24, "topic": 0},
+    {"request_id": "b1", "arrival_ms": 0, "prompt_tokens": 512, "output_tokens": 24, "topic": 1},
+    {"request_id": "b2", "arrival_ms": 0, "prompt_tokens": 512, "output_tokens": 24, "topic": 2},
+    {"request_id": "b3", "arrival_ms": 0, "prompt_tokens": 256, "output_tokens": 24, "topic": 3},
+    {"request_id": "b4", "arrival_ms": 80, "prompt_tokens": 128, "output_tokens": 24, "topic": 4},
+    {"request_id": "b5", "arrival_ms": 80, "prompt_tokens": 512, "output_tokens": 24, "topic": 5},
+    {"request_id": "b6", "arrival_ms": 80, "prompt_tokens": 256, "output_tokens": 24, "topic": 6},
+    {"request_id": "b7", "arrival_ms": 160, "prompt_tokens": 512, "output_tokens": 24, "topic": 7},
+    {"request_id": "b8", "arrival_ms": 160, "prompt_tokens": 128, "output_tokens": 24, "topic": 0},
+    {"request_id": "b9", "arrival_ms": 160, "prompt_tokens": 256, "output_tokens": 24, "topic": 1},
+    {"request_id": "b10", "arrival_ms": 240, "prompt_tokens": 512, "output_tokens": 24, "topic": 2},
+    {"request_id": "b11", "arrival_ms": 240, "prompt_tokens": 128, "output_tokens": 24, "topic": 3}
+  ],
+  "pressure": [
+    {"request_id": "s0", "arrival_ms": 0, "prompt_tokens": 128, "output_tokens": 48, "topic": 2, "steady": true},
+    {"request_id": "s1", "arrival_ms": 0, "prompt_tokens": 128, "output_tokens": 48, "topic": 3, "steady": true},
+    {"request_id": "s2", "arrival_ms": 0, "prompt_tokens": 128, "output_tokens": 48, "topic": 4, "steady": true},
+    {"request_id": "s3", "arrival_ms": 0, "prompt_tokens": 128, "output_tokens": 48, "topic": 5, "steady": true},
+    {"request_id": "p0", "arrival_ms": 0, "prompt_tokens": 768, "output_tokens": 16, "topic": 0},
+    {"request_id": "p1", "arrival_ms": 0, "prompt_tokens": 768, "output_tokens": 16, "topic": 1},
+    {"request_id": "p2", "arrival_ms": 40, "prompt_tokens": 768, "output_tokens": 16, "topic": 2},
+    {"request_id": "p3", "arrival_ms": 40, "prompt_tokens": 768, "output_tokens": 16, "topic": 3},
+    {"request_id": "p4", "arrival_ms": 100, "prompt_tokens": 768, "output_tokens": 16, "topic": 4},
+    {"request_id": "p5", "arrival_ms": 100, "prompt_tokens": 768, "output_tokens": 16, "topic": 5},
+    {"request_id": "p6", "arrival_ms": 160, "prompt_tokens": 768, "output_tokens": 16, "topic": 6},
+    {"request_id": "p7", "arrival_ms": 160, "prompt_tokens": 768, "output_tokens": 16, "topic": 7}
+  ]
+}

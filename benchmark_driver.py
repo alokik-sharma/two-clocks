@@ -443,6 +443,21 @@ def analyze_trial(workload_name: str,requests: list[dict[str, Any]],payload: dic
     return result
 
 
+def _git_state() -> dict[str, Any]:
+    """Commit the results were produced from, and whether the working tree had uncommitted changes."""
+    import subprocess
+
+    here = Path(__file__).resolve().parent
+    try:
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=here, text=True,
+                                         stderr=subprocess.DEVNULL).strip()
+        dirty = bool(subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"], cwd=here,
+                                             text=True, stderr=subprocess.DEVNULL).strip())
+        return {"git_commit": commit, "git_dirty": dirty}
+    except Exception:
+        return {"git_commit": None, "git_dirty": None}
+
+
 def run_variant_trial(
     *,
     context: EngineContext,
@@ -474,7 +489,13 @@ def run_variant_trial(
     peak_mib = torch.cuda.max_memory_allocated() / (1024.0 ** 2)
     analysis = analyze_trial(workload_name, requests, payload, oracle, makespan_ms)
 
-    trial = {"peak_allocated_mib": peak_mib,**payload,"metrics": analysis}
+    trial = {
+        "peak_allocated_mib": peak_mib,
+        **payload,
+        "metrics": analysis,
+        # scheduler / cache counters of the engine that produced this trial (report evidence)
+        "engine_stats": {k: v for k, v in getattr(engine, "stats", {}).items()},
+    }
 
     print(
         f"  {workload_name}/{variant}: exact="
@@ -545,6 +566,7 @@ def main() -> None:
             "target_revision": MODEL_REVISION,
             "dtype": "float16",
             "attention_implementation": "sdpa",
+            **_git_state(),
         },
         "workloads": {},
     }
