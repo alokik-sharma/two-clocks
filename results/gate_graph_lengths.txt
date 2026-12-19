@@ -1,0 +1,14 @@
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<03:54,  1.44it/s]Loading weights:  19%|█▉        | 65/338 [00:00<00:02, 110.03it/s]Loading weights:  30%|███       | 103/338 [00:01<00:01, 132.70it/s]Loading weights:  39%|███▉      | 132/338 [00:01<00:01, 148.42it/s]Loading weights:  46%|████▋     | 157/338 [00:01<00:01, 134.00it/s]Loading weights:  52%|█████▏    | 177/338 [00:01<00:01, 134.62it/s]Loading weights:  58%|█████▊    | 195/338 [00:01<00:01, 140.22it/s]Loading weights:  63%|██████▎   | 213/338 [00:01<00:00, 140.19it/s]Loading weights:  68%|██████▊   | 231/338 [00:01<00:00, 147.89it/s]Loading weights:  73%|███████▎  | 248/338 [00:01<00:00, 148.74it/s]Loading weights:  78%|███████▊  | 265/338 [00:02<00:00, 147.49it/s]Loading weights:  83%|████████▎ | 281/338 [00:02<00:00, 133.09it/s]Loading weights:  90%|████████▉ | 303/338 [00:02<00:00, 151.58it/s]Loading weights:  95%|█████████▍| 320/338 [00:02<00:00, 147.04it/s]Loading weights: 100%|██████████| 338/338 [00:02<00:00, 131.82it/s]
+device=cuda graphs=on lengths 1..832
+  length 100: checked 200, mismatches 0
+  length 200: checked 400, mismatches 0
+  length 300: checked 600, mismatches 0
+  length 400: checked 800, mismatches 0
+  length 500: checked 1000, mismatches 0
+  length 600: checked 1200, mismatches 0
+  length 700: checked 1400, mismatches 0
+  length 800: checked 1600, mismatches 0
+  length 832: checked 1664, mismatches 0
+
+checked 1664 (length, token) cases; mismatches 0
+GATE 4: PASS 
