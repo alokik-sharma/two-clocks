@@ -18,7 +18,11 @@ It checks the pinned environment, builds `public-inputs.json`, and writes `resul
 `python evaluation/summarize_results.py` prints the measurement table from that file.
 
 `benchmark_driver.py` is the practice driver (baseline, optimized, ablation; three trials each on
-Burst and Streaming Pressure; every request is checked against a single-request oracle).
+Burst and Streaming Pressure; every request is checked against a single-request oracle). It is the
+provided driver with two logging additions: each trial also stores the engine's counters
+(`engine_stats`: urgent/slot decodes, prefix hits, graphed decodes, max gaps) and the environment block
+stores the git commit and whether the tree was dirty. Measurement and scoring code are unchanged.
+All numbers in `results/` marked "pinned" were produced on torch 2.12.0+cu126 / transformers 5.15.1.
 
 ## Layout
 
@@ -30,8 +34,8 @@ Run every script **from the repo root** (they add the root to `sys.path`).
 | `benchmark_driver.py` | Practice driver and oracle; produces `results/practice.json`. |
 | `benchmark/` | Participant-kit scripts: `setup_t4.py`, `prepare_inputs.py`, requirements. |
 | `evaluation/` | `stress_t4.py` (random traces in the hidden envelope, official scoring, `--variant a,b` for a same-session A/B), `sweep_stall_budget.py` (policy sweep), `summarize_results.py` (report table from `practice.json`), `prefix_stats.py` (prefix sharing in the practice inputs). |
-| `profiling/` | `microbench.py` (per-forward costs), `profile_gaps.py` (graphed-decode profile), `profile_prefill.py` (128-token chunk profile; `--variant ablation` or `chunkgraph_ablation`). |
-| `gates/` | Bitwise exactness and timing checks: `gate_cudagraph.py`, `gate_cudagraph_full.py` (graphed decode), `gate_prefill_graph.py` (graphed chunks), `gate_batch_invariance.py` (batched linears vs M=1), `gate_specdec.py` (speculative decoding, rejected). `graph_decode.py` re-exports `GraphedDecoder`. |
+| `profiling/` | `microbench.py` (per-forward costs, writes `results/microbench.json`), `profile_gaps.py` (graphed-decode profile), `profile_prefill.py` (128-token chunk profile; `--variant ablation` or `chunkgraph_ablation`). |
+| `gates/` | Bitwise exactness and timing checks: `gate_cudagraph.py`, `gate_cudagraph_full.py` (graphed decode), `gate_graph_lengths.py` (graphed decode at every cache length 1-832), `gate_prefill_graph.py` (graphed chunks), `gate_batch_invariance.py` (batched linears vs M=1), `gate_specdec.py` (speculative decoding, rejected). `graph_decode.py` re-exports `GraphedDecoder`. |
 | `tests/` | CPU and T4 tests, see Tests. |
 | `sim/` | `sim_replica.py`, `policy_search.py`: pure-Python simulator (every forward = 45 ms) used to shortlist policies; the final default was chosen on the T4 sweep. |
 | `results/` | Saved outputs of the runs above. |
@@ -58,8 +62,8 @@ Other mechanisms (all in `submission.py`):
 * **Prefix reuse.** vLLM-style automatic prefix caching at 128-token granularity: hash chain of
   chunk tokens, hit confirmed against the real token IDs, LRU eviction, the chunk holding the last
   prompt token is always recomputed. The store is per engine object and starts empty.
-* **CUDA-graphed decode (`GraphedDecoder`).** An eager decode step is launch-bound (~37-43 ms of wall
-  time for ~19 ms of GPU work). Per layer, the fixed-shape QKV+rotary and MLP blocks are CUDA graphs;
+* **CUDA-graphed decode (`GraphedDecoder`).** An eager decode step is launch-bound (~40 ms of wall
+  time for ~17-20 ms of GPU work, `results/microbench.json`). Per layer, the fixed-shape QKV+rotary and MLP blocks are CUDA graphs;
   cache update, attention and `o_proj` stay eager. Captured in the constructor, falls back to the
   eager forward if capture fails or a cache exceeds 2048 positions.
 * **Graphed prefill chunk (`GraphedChunk`), OFF by default** (`DEFAULT_GRAPH_PREFILL = False`).
@@ -79,22 +83,37 @@ python tests/test_variants_cpu.py          # every make_engine variant is exact,
 python tests/test_prefix_reuse_cpu.py      # prefix store logic, bitwise KV roundtrip, eviction, isolation (CPU)
 python tests/test_prefix_reuse_t4.py       # prefix reuse exactness on the real FP16 model (T4)
 python gates/gate_cudagraph_full.py --n-prompts 24 --steps 64   # graphed decode vs the model's own forward, bitwise (T4)
+python gates/gate_graph_lengths.py         # graphed decode vs the model's forward at every cache length 1..832, bitwise (T4)
 python gates/gate_prefill_graph.py         # graphed prefill chunks vs the model's own forward, bitwise (T4)
 ```
 
 ## Results beyond the practice trace
 
-Saved outputs are in `results/` (names are the ones used when the runs were saved).
+Saved outputs are in `results/`. "Pinned" = torch 2.12.0+cu126 (the judge stack); other runs say so.
 
-* **Stress test** (`evaluation/stress_t4.py`, random traces inside the hidden envelope, official scoring):
-  all traces exact, no guard failures. Latency points are *not* at the cap on every trace; the weakest
-  Pressure traces score well below 20 (see `results/stress*.txt`).
-* **Decode profile** (`profiling/profile_gaps.py`): with graphed decode the GPU is busy ~17-18 ms of a ~18-19 ms
-  step (idle ~4-5%), so asynchronous overlap would gain under 1 ms per step.
-* **Graphed prefill chunks** (`gates/gate_prefill_graph.py`, `profiling/profile_prefill.py`, `evaluation/stress_t4.py --variant optimized,chunkgraph`):
-  0 mismatches in KV and logits; CPU enqueue per chunk drops from ~40 ms to ~10 ms and the chunk becomes
-  GPU-bound. In a same-session A/B on 6 + 6 random traces (1 trial) it scored +0.57 points on Burst and
-  -1.21 on Pressure on average, so it stays off. We did not identify why Pressure got worse.
+* **Practice trace** (`practice.json`, `practice_log.txt`, pinned, median of 3, all runs exact): Burst p95 TTFT
+  8052 ms (baseline) -> 2782 (optimized) / 3343 (ablation); Pressure p95 worst gap 357 -> 146 / 138 ms.
+* **Stress test** (`evaluation/stress_t4.py`, random traces inside the hidden envelope, official scoring;
+  `stress_final.json/.txt`, pinned, 6 + 6 traces, 3 trials, seed 0): all 12 traces exact, no guard failures.
+  Mean latency points 19.63 (Burst) and 17.62 (Pressure) out of 20. Points are *not* at the cap on every trace
+  (weakest: Burst 18.4, Pressure 12.3). Identical code varies by up to ~3 points on a single trace between
+  sessions, so small differences are not significant.
+* **Decode profile** (`profiling/profile_gaps.py`, `profile_gaps.json`, pinned): with graphed decode a step is
+  19.8 ms (cache 64) to 23.0 ms (cache 700) with the GPU busy 17.8-21.5 ms, so idle time is only 1.5-2.0 ms and
+  CPU/GPU overlap is not worth building. The `cat`/copy cost doubles with cache length (1.3 -> 2.6 ms), which
+  points at a preallocated KV buffer as the next target.
+* **Per-forward costs** (`profiling/microbench.py`, `microbench.json`, pinned): a decode forward and a full
+  128-token chunk both cost ~40 ms; eager decode keeps the GPU busy only 17-20 ms of that.
+* **Exactness gates** (T4, pinned): graphed decode 0 mismatches over 1,280 steps (`gate_cudagraph_full.txt`, saves
+  13.8 ms/step) and at every cache length 1..832 (`gate_graph_lengths.txt`, 1,664 cases); CPU variant tests all
+  exact (`test_variants_cpu.txt`).
+* **Graphed prefill chunks** (`gates/gate_prefill_graph.py`, `profiling/profile_prefill.py`): 0 mismatches in KV
+  and logits, and CPU enqueue per chunk falls from ~31 ms to ~9 ms, but the wall-time saving varied between
+  sessions (6.4 ms in one run, 1.6 ms in another; `gate_prefill_graph.txt` records the latter as GATE 5: FAIL at its
+  4.0 ms threshold, which we lowered from 8.0 after seeing the first result). Same-session A/B of `optimized` vs
+  `chunkgraph`, 6 + 6 traces, 1 trial: torch 2.14.1 (`stress_ab_torch214.json`) +0.57 Burst / -1.21 Pressure;
+  pinned stack (`stress_ab.json`) +0.53 Burst / +0.75 Pressure. The sign for Pressure flipped and both are within the
+  session noise above, so we call it inconclusive and left it off.
 * **Speculative decoding rejected** (`gates/gate_specdec.py`): lookup drafts reach 2-3.9 tokens per forward in
   the best case, but a multi-token forward writes KV that differs bitwise from the 1-token path, and 1 of
   20 sequences at each of w=2 and w=3 differed from the oracle (first difference at index 15).
