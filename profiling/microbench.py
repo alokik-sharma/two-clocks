@@ -1,9 +1,9 @@
 #!/usr/bin/env python
 """Where does the time go in one forward?  (Drafts on Two Clocks, Colab T4)
 
-Run from the folder that contains public-inputs.json:
+Run from the repo root (the folder that contains public-inputs.json):
 
-    python microbench.py --profile --out results/microbench.json
+    python profiling/microbench.py --profile --out results/microbench.json
 
 It loads the pinned Qwen2.5-1.5B in FP16 (sdpa attention), then times:
 
@@ -136,7 +136,10 @@ def main():
     ids = load_prompt(args.inputs)
     tok = torch.tensor([[ids[0]]], dtype=torch.long, device="cuda")
 
-    results = {}
+    import transformers
+    results = {"environment": {"gpu": torch.cuda.get_device_name(0), "torch": torch.__version__,
+                               "transformers": transformers.__version__, "target_revision": REVISION,
+                               "reps": args.reps, "warmup": args.warmup}}
 
     with torch.inference_mode():
         # ---- prefill chunks at two cache depths -----------------------------
