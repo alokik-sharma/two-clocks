@@ -114,9 +114,8 @@ Saved outputs are in `results/`. "Pinned" = torch 2.12.0+cu126 (the judge stack)
   `chunkgraph`, 6 + 6 traces, 1 trial: torch 2.14.1 (`stress_ab_torch214.json`) +0.57 Burst / -1.21 Pressure;
   pinned stack (`stress_ab.json`) +0.53 Burst / +0.75 Pressure. The sign for Pressure flipped and both are within the
   session noise above, so we call it inconclusive and left it off.
-* **Speculative decoding rejected** (`gates/gate_specdec.py`): lookup drafts reach 2-3.9 tokens per forward in
-  the best case, but a multi-token forward writes KV that differs bitwise from the 1-token path, and 1 of
-  20 sequences at each of w=2 and w=3 differed from the oracle (first difference at index 15).
+* **Speculative decoding rejected** (`gates/gate_specdec.py, results/gate_specdec.txt`): lookup
+  drafts reach 1.8-3.9 tokens per forward end to end, but a multi-token forward writes KV that differs bitwise from the 1-token path in every window tested. 1 of 20 sequences differed from the oracle at each of w=2 and w=3 (first difference at token 15); w=4 and w=6 happened not to diverge on these 20 prompts.
 * **Batched decode rejected** (`gates/gate_batch_invariance.py`): for M = 2..8 rows, 80-100% of rows from the
   stock cuBLAS linears are not bit-identical to the M=1 result (M=1 control: 0%), so exact multi-stream
   batching is not possible with stock kernels.

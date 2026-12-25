@@ -1,0 +1,44 @@
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<03:44,  1.50it/s]Loading weights:  19%|█▉        | 65/338 [00:00<00:02, 112.14it/s]Loading weights:  29%|██▉       | 99/338 [00:00<00:01, 140.86it/s]Loading weights:  38%|███▊      | 128/338 [00:01<00:01, 145.77it/s]Loading weights:  45%|████▍     | 152/338 [00:01<00:01, 151.59it/s]Loading weights:  51%|█████     | 173/338 [00:01<00:01, 149.50it/s]Loading weights:  58%|█████▊    | 195/338 [00:01<00:00, 164.17it/s]Loading weights:  64%|██████▎   | 215/338 [00:01<00:00, 164.83it/s]Loading weights:  69%|██████▉   | 234/338 [00:01<00:00, 154.83it/s]Loading weights:  75%|███████▌  | 255/338 [00:01<00:00, 163.58it/s]Loading weights:  81%|████████  | 273/338 [00:01<00:00, 162.10it/s]Loading weights:  86%|████████▌ | 291/338 [00:02<00:00, 165.18it/s]Loading weights:  91%|█████████▏| 309/338 [00:02<00:00, 159.80it/s]Loading weights:  97%|█████████▋| 327/338 [00:02<00:00, 161.54it/s]Loading weights: 100%|██████████| 338/338 [00:02<00:00, 142.86it/s]
+device=cuda prompts=20 out_tokens=64 windows=[2, 3, 4, 6]
+prompt 1/20 done (len 128)
+prompt 2/20 done (len 512)
+prompt 3/20 done (len 512)
+prompt 4/20 done (len 256)
+prompt 5/20 done (len 128)
+prompt 6/20 done (len 512)
+prompt 7/20 done (len 256)
+prompt 8/20 done (len 512)
+prompt 9/20 done (len 256)
+prompt 10/20 done (len 128)
+prompt 11/20 done (len 128)
+prompt 12/20 done (len 128)
+prompt 13/20 done (len 768)
+prompt 14/20 done (len 768)
+prompt 15/20 done (len 768)
+prompt 16/20 done (len 768)
+prompt 17/20 done (len 768)
+prompt 18/20 done (len 768)
+prompt 19/20 done (len 768)
+prompt 20/20 done (len 768)
+
+oracle top1-top2 logit margin: min 0.0000, p1 0.047, p5 0.531, median 9.45
+
+=== A. potential (lookup drafts verified against oracle tokens, no numerics) ===
+w=2: tokens per forward 1.84 (1.00 = no gain)
+w=3: tokens per forward 2.67 (1.00 = no gain)
+w=4: tokens per forward 3.42 (1.00 = no gain)
+w=6: tokens per forward 4.81 (1.00 = no gain)
+
+=== B. teacher-forced numerics: window of w oracle tokens through ONE forward ===
+w=2: argmax mismatches 0/640 rows; windows whose KV differs bitwise from the 1-token path: 320/320
+w=3: argmax mismatches 0/960 rows; windows whose KV differs bitwise from the 1-token path: 320/320
+w=4: argmax mismatches 0/1200 rows; windows whose KV differs bitwise from the 1-token path: 300/300
+w=6: argmax mismatches 0/1800 rows; windows whose KV differs bitwise from the 1-token path: 300/300
+
+=== C. end to end: speculative decode vs oracle ===
+w=2: sequences differing from oracle 1/20; tokens/forward 1.82; draft acceptance 90%; first differing index per bad seq [15]
+w=3: sequences differing from oracle 1/20; tokens/forward 2.52; draft acceptance 84%; first differing index per bad seq [15]
+w=4: sequences differing from oracle 0/20; tokens/forward 3.05; draft acceptance 79%
+w=6: sequences differing from oracle 0/20; tokens/forward 3.89; draft acceptance 71%
+
+GATE 2: FAIL 

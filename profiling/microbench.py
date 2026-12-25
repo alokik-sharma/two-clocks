@@ -1,4 +1,3 @@
-#!/usr/bin/env python
 """Where does the time go in one forward?  (Drafts on Two Clocks, Colab T4)
 
 Run from the repo root (the folder that contains public-inputs.json):
@@ -22,7 +21,6 @@ With --profile it also reports, for decode and chunk calls:
   cuda_events     number of GPU kernels/memcpys launched
   kernel_busy_ms  sum of GPU kernel durations (pure GPU work, excluding idle gaps)
 
-Nothing here changes any engine code; it only measures.
 """
 
 from __future__ import annotations

@@ -1,0 +1,43 @@
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights:   0%|          | 1/338 [00:00<03:29,  1.61it/s]Loading weights:  19%|█▉        | 65/338 [00:00<00:02, 119.90it/s]Loading weights:  30%|███       | 102/338 [00:00<00:01, 136.73it/s]Loading weights:  38%|███▊      | 130/338 [00:01<00:01, 151.84it/s]Loading weights:  46%|████▌     | 155/338 [00:01<00:01, 110.53it/s]Loading weights:  51%|█████     | 173/338 [00:01<00:01, 101.85it/s]Loading weights:  58%|█████▊    | 195/338 [00:01<00:01, 119.71it/s]Loading weights:  63%|██████▎   | 212/338 [00:01<00:00, 127.24it/s]Loading weights:  68%|██████▊   | 231/338 [00:02<00:00, 137.24it/s]Loading weights:  73%|███████▎  | 248/338 [00:02<00:00, 137.78it/s]Loading weights:  79%|███████▉  | 267/338 [00:02<00:00, 142.96it/s]Loading weights:  84%|████████▎ | 283/338 [00:02<00:00, 146.36it/s]Loading weights:  90%|████████▉ | 303/338 [00:02<00:00, 148.32it/s]Loading weights:  94%|█████████▍| 319/338 [00:02<00:00, 134.60it/s]Loading weights:  99%|█████████▉| 334/338 [00:02<00:00, 131.17it/s]Loading weights: 100%|██████████| 338/338 [00:02<00:00, 122.50it/s]
+device=cuda graphs=on layers=28 dtype=torch.float16
+layer  0: qkv mismatches 0, mlp mismatches 0
+layer  1: qkv mismatches 0, mlp mismatches 0
+layer  2: qkv mismatches 0, mlp mismatches 0
+layer  3: qkv mismatches 0, mlp mismatches 0
+layer  4: qkv mismatches 0, mlp mismatches 0
+layer  5: qkv mismatches 0, mlp mismatches 0
+layer  6: qkv mismatches 0, mlp mismatches 0
+layer  7: qkv mismatches 0, mlp mismatches 0
+layer  8: qkv mismatches 0, mlp mismatches 0
+layer  9: qkv mismatches 0, mlp mismatches 0
+layer 10: qkv mismatches 0, mlp mismatches 0
+layer 11: qkv mismatches 0, mlp mismatches 0
+layer 12: qkv mismatches 0, mlp mismatches 0
+layer 13: qkv mismatches 0, mlp mismatches 0
+layer 14: qkv mismatches 0, mlp mismatches 0
+layer 15: qkv mismatches 0, mlp mismatches 0
+layer 16: qkv mismatches 0, mlp mismatches 0
+layer 17: qkv mismatches 0, mlp mismatches 0
+layer 18: qkv mismatches 0, mlp mismatches 0
+layer 19: qkv mismatches 0, mlp mismatches 0
+layer 20: qkv mismatches 0, mlp mismatches 0
+layer 21: qkv mismatches 0, mlp mismatches 0
+layer 22: qkv mismatches 0, mlp mismatches 0
+layer 23: qkv mismatches 0, mlp mismatches 0
+layer 24: qkv mismatches 0, mlp mismatches 0
+layer 25: qkv mismatches 0, mlp mismatches 0
+layer 26: qkv mismatches 0, mlp mismatches 0
+layer 27: qkv mismatches 0, mlp mismatches 0
+
+=== timing, ms per call (median): wall = incl. final sync, enq = CPU time to launch ===
+layer  0 qkv: eager wall 0.419 enq 0.383 | graph wall 0.123 enq 0.040
+layer  0 mlp: eager wall 0.532 enq 0.284 | graph wall 0.407 enq 0.031
+layer 13 qkv: eager wall 0.406 enq 0.371 | graph wall 0.120 enq 0.036
+layer 13 mlp: eager wall 0.526 enq 0.274 | graph wall 0.401 enq 0.024
+layer 27 qkv: eager wall 0.410 enq 0.376 | graph wall 0.119 enq 0.035
+layer 27 mlp: eager wall 0.653 enq 0.490 | graph wall 0.409 enq 0.035
+
+projected saving per decode step over 28 layers: 11.6 ms (decode forward measured earlier: about 45 ms)
+
+checked: qkv 21504 (bad 0), mlp 5376 (bad 0); eager non-repeatable cases: 0
+GATE 1: PASS (mismatches=0, saving=11.6 ms)

@@ -1,10 +1,5 @@
 """Where do the ~19 ms of a graphed decode step go?  GPU idle time vs. real kernel time.
 
-Decides two things with numbers instead of guesses:
-  * Is overlapped / asynchronous execution worth building?  (idle GPU per step, from the profiler timeline)
-  * What fills the busy time?  (GEMM weight streaming vs attention vs KV-cache concat copies vs small kernels)
-    -> this is the roofline paragraph of the report: floor = weights / bandwidth ~ 3.09 GB / 320 GB/s ~ 9.7 ms.
-
 Run on the Colab T4 from the folder with submission.py + benchmark_driver.py:
 
     python profile_gaps.py                       # cache lengths 64 and 700, 32 profiled steps each, ~2 min
@@ -18,11 +13,6 @@ Method per cache length L (one request, prompt length L, 64 outputs, the 'optimi
           argmax sync, python between steps). Profiler overhead changes WALL time, not kernel durations,
           so idle is reported against the pass-1 wall time:  idle ~= wall(pass 1) - busy(pass 2).
 
-Reading the result:
-  idle < ~1 ms/step  -> overlapping CPU work with the GPU can gain < 1 ms; skip it and say so in the report.
-  idle >= ~3 ms/step -> async token feedback (keep the next token on the GPU, read back lazily) is worth a gate.
-  'cat/copy' share growing with L -> DynamicCache's torch.cat is a real cost; a preallocated KV buffer
-  (bit-identical values, just no re-copy) would be the next idea.
 """
 from __future__ import annotations
 
@@ -41,7 +31,6 @@ import torch
 GPU_CATS = ("kernel", "gpu_memcpy", "gpu_memset")
 
 
-# ----------------------------------------------------------------------------- trace analysis (pure python)
 def merge(intervals: list[tuple[float, float]]) -> list[tuple[float, float]]:
     out: list[tuple[float, float]] = []
     for s, e in sorted(intervals):
@@ -103,7 +92,6 @@ def analyze_trace(events: list[dict[str, Any]], steps: int) -> dict[str, Any]:
     }
 
 
-# ----------------------------------------------------------------------------- engine driving
 def new_engine(context):
     from submission import make_engine
 
